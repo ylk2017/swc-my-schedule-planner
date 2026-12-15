@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>SWC MY Schedule Planner · 余利勤</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
 :root {
   --bg: #f6f7fb;
@@ -48,38 +50,38 @@ button { cursor: pointer; }
 
 /* ===== TOP TOOLBAR ===== */
 .topbar {
-  height: 56px; min-height: 56px; background: var(--surface);
+  min-height: 54px; height: auto; background: var(--surface);
   border-bottom: 1px solid var(--border);
   display: flex; align-items: center; justify-content: space-between;
-  padding: 0 14px; gap: 8px; z-index: 30;
+  padding: 6px 12px; gap: 6px; z-index: 30;
 }
-.topbar-left, .topbar-center, .topbar-right { display: flex; align-items: center; gap: 7px; }
+.topbar-left, .topbar-center, .topbar-right { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .brand {
-  display: flex; align-items: center; gap: 8px;
-  padding-right: 10px; margin-right: 2px; border-right: 1px solid var(--border);
+  display: flex; align-items: center; gap: 7px;
+  padding-right: 8px; margin-right: 0; border-right: 1px solid var(--border); flex-shrink: 0;
 }
 .brand-logo {
   width: 28px; height: 28px; border-radius: 8px;
   background: linear-gradient(135deg, #3b5bdb, #5c7cfa);
   color: #fff; display: grid; place-items: center;
-  font-weight: 700; font-size: 12.5px; letter-spacing: -0.02em; flex-shrink: 0;
+  font-weight: 700; font-size: 12px; letter-spacing: -0.02em; flex-shrink: 0;
 }
-.brand-text { display: flex; flex-direction: column; line-height: 1.15; }
-.brand-name { font-weight: 700; font-size: 14.5px; letter-spacing: -0.02em; }
-.brand-sub { font-size: 11px; color: var(--text-muted); }
+.brand-text { display: flex; flex-direction: column; line-height: 1.15; white-space: nowrap; }
+.brand-name { font-weight: 700; font-size: 13.5px; letter-spacing: -0.02em; }
+.brand-sub { font-size: 10.5px; color: var(--text-muted); }
 
 .year-picker-wrap {
-  display: inline-flex; align-items: center; gap: 4px;
+  display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
 }
 .year-select {
-  height: 32px; padding: 0 8px; border-radius: 8px;
+  height: 32px; padding: 0 6px; border-radius: 8px;
   border: 1px solid var(--primary-border); background: var(--primary-soft);
-  color: #364fc7; font-size: 12.5px; font-weight: 700; outline: none; cursor: pointer;
+  color: #364fc7; font-size: 12px; font-weight: 700; outline: none; cursor: pointer;
 }
 .year-select:hover { border-color: var(--primary); }
 
 .icon-btn {
-  width: 32px; height: 32px; border-radius: 8px;
+  width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
   border: 1px solid transparent; background: transparent; color: var(--text-muted);
   display: inline-flex; align-items: center; justify-content: center; transition: all .15s ease;
 }
@@ -87,10 +89,10 @@ button { cursor: pointer; }
 .icon-btn.active { background: var(--primary-soft); color: var(--primary); border-color: var(--primary-border); }
 
 .btn {
-  height: 32px; padding: 0 10px; border-radius: 8px;
+  height: 32px; padding: 0 8px; border-radius: 8px;
   border: 1px solid var(--border); background: var(--surface); color: var(--text);
-  font-size: 12.5px; font-weight: 500;
-  display: inline-flex; align-items: center; gap: 5px; transition: all .15s ease; white-space: nowrap;
+  font-size: 12px; font-weight: 500; flex-shrink: 0;
+  display: inline-flex; align-items: center; gap: 4px; transition: all .15s ease; white-space: nowrap;
 }
 .btn:hover { background: var(--bg); border-color: var(--border-strong); }
 .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
@@ -99,16 +101,16 @@ button { cursor: pointer; }
 .btn-success:hover { background: #269c5d; border-color: #269c5d; }
 .btn-sm { height: 27px; padding: 0 8px; font-size: 12px; border-radius: 6px; }
 
-.nav-group { display: inline-flex; align-items: center; gap: 2px; }
+.nav-group { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
 .date-jump-wrap {
-  display: inline-flex; align-items: center; gap: 6px;
+  display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
   background: var(--bg); border: 1px solid var(--border);
-  border-radius: 8px; padding: 2px 7px; height: 32px;
+  border-radius: 8px; padding: 2px 6px; height: 32px;
 }
 .date-jump-wrap input[type="date"] {
-  border: none; background: transparent; font-size: 12.5px; font-weight: 500; outline: none; cursor: pointer;
+  border: none; background: transparent; font-size: 12px; font-weight: 500; outline: none; cursor: pointer; width: 112px;
 }
-.week-cycle-pill { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+.week-cycle-pill { font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 999px; white-space: nowrap; }
 .cyc-A { background: var(--primary-soft); color: #364fc7; border: 1px solid var(--primary-border); }
 .cyc-B { background: var(--amber-soft); color: #c2410c; border: 1px solid var(--amber-border); }
 .cyc-S { background: var(--purple-soft); color: var(--purple); border: 1px solid var(--purple-border); }
@@ -116,25 +118,25 @@ button { cursor: pointer; }
 
 .segmented {
   display: inline-flex; background: var(--bg); border: 1px solid var(--border);
-  border-radius: 9px; padding: 2px; gap: 2px;
+  border-radius: 9px; padding: 2px; gap: 2px; flex-shrink: 0;
 }
 .segmented button {
-  height: 26px; padding: 0 9px; border: none; background: transparent;
-  border-radius: 7px; font-size: 12px; font-weight: 500; color: var(--text-muted);
+  height: 26px; padding: 0 8px; border: none; background: transparent;
+  border-radius: 7px; font-size: 11.5px; font-weight: 500; color: var(--text-muted);
   display: inline-flex; align-items: center; gap: 4px; transition: all .15s ease; white-space: nowrap;
 }
 .segmented button:hover { color: var(--text); }
 .segmented button.active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-xs); font-weight: 600; }
 
-.search-box { position: relative; display: flex; align-items: center; }
-.search-box svg { position: absolute; left: 9px; color: var(--text-subtle); pointer-events: none; }
+.search-box { position: relative; display: flex; align-items: center; flex-shrink: 1; min-width: 90px; }
+.search-box svg { position: absolute; left: 8px; color: var(--text-subtle); pointer-events: none; }
 .search-box input {
-  width: 150px; height: 32px; padding: 0 24px 0 28px;
+  width: 122px; height: 32px; padding: 0 22px 0 26px;
   border-radius: 8px; border: 1px solid var(--border); background: var(--bg);
-  font-size: 12.5px; outline: none; transition: all .15s ease;
+  font-size: 12px; outline: none; transition: all .15s ease;
 }
-.search-box input:focus { width: 205px; background: var(--surface); border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59,91,219,.1); }
-.search-clear { position: absolute; right: 6px; border: none; background: transparent; color: var(--text-subtle); font-size: 14px; line-height: 1; padding: 2px 4px; display: none; }
+.search-box input:focus { width: 176px; background: var(--surface); border-color: var(--primary); box-shadow: 0 0 0 3px rgba(59,91,219,.1); }
+.search-clear { position: absolute; right: 5px; border: none; background: transparent; color: var(--text-subtle); font-size: 14px; line-height: 1; padding: 2px 4px; display: none; }
 .search-clear.show { display: block; }
 
 /* ===== MAIN BODY & SIDEBAR ===== */
@@ -457,6 +459,28 @@ button { cursor: pointer; }
 
 .search-banner { background: #edf2ff; border-bottom: 1px solid #bac8ff; padding: 7px 18px; font-size: 12.5px; color: #364fc7; display: none; align-items: center; justify-content: space-between; gap: 10px; }
 .search-banner.show { display: flex; }
+.cloud-alert-banner { background: #fffbeb; border-bottom: 1px solid #fde68a; padding: 7px 18px; font-size: 12.5px; color: #92400e; display: none; align-items: center; justify-content: space-between; gap: 10px; }
+.cloud-alert-banner.show { display: flex; }
+.sync-pill {
+  height: 32px; padding: 0 8px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); font-size: 11.5px; font-weight: 600; flex-shrink: 0;
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; transition: all .15s ease;
+}
+.sync-pill:hover { filter: brightness(0.97); }
+.sync-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.sync-pill.sync-probing { background: #fffbeb; border-color: #fde68a; color: #b45309; }
+.sync-pill.sync-probing .sync-dot { background: #f59e0b; animation: syncPulse 1.1s infinite; }
+.sync-pill.sync-saving { background: #edf2ff; border-color: #bac8ff; color: #364fc7; }
+.sync-pill.sync-saving .sync-dot { background: #3b5bdb; animation: syncPulse .8s infinite; }
+.sync-pill.sync-online { background: #ebfbee; border-color: #a7f3d0; color: #065f46; }
+.sync-pill.sync-online .sync-dot { background: #10b981; }
+.sync-pill.sync-local { background: #fff7ed; border-color: #fed7aa; color: #c2410c; }
+.sync-pill.sync-local .sync-dot { background: #f97316; }
+.sync-pill.sync-error { background: #fff1f2; border-color: #fecdd3; color: #be123c; }
+.sync-pill.sync-error .sync-dot { background: #e11d48; }
+@keyframes syncPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(.8); } }
+.probe-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 9px; border-radius: 8px; border: 1px solid var(--border); background: #fafbfd; font-size: 11.5px; font-family: var(--mono); margin-bottom: 5px; }
+.rules-pre { background: #182032; color: #e2e8f0; border-radius: 8px; padding: 10px 12px; font-family: var(--mono); font-size: 11.5px; overflow-x: auto; margin: 6px 0 0; }
 .toast { position: fixed; bottom: 18px; right: 18px; background: #182032; color: #fff; padding: 9px 14px; border-radius: 10px; font-size: 12.5px; font-weight: 500; box-shadow: var(--shadow-md); opacity: 0; transform: translateY(10px); pointer-events: none; transition: all .2s ease; z-index: 200; }
 .toast.show { opacity: 1; transform: translateY(0); }
 
@@ -468,9 +492,17 @@ button { cursor: pointer; }
   #print-mount .print-page-sheet { box-shadow: none !important; margin: 0 !important; padding: 0 !important; max-width: none !important; width: 100% !important; }
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
 }
-@media (max-width: 1080px) {
-  .brand-sub, .week-cycle-pill { display: none; }
-  .search-box input { width: 120px; }
+@media (max-width: 1380px) {
+  .brand-text { display: none; }
+  .brand { padding-right: 6px; }
+  .search-box input { width: 108px; }
+  .date-jump-wrap input[type="date"] { width: 106px; }
+}
+@media (max-width: 1220px) {
+  .topbar { flex-wrap: wrap; row-gap: 6px; }
+  .topbar-left, .topbar-center, .topbar-right { flex-wrap: wrap; }
+  .brand-text { display: flex; }
+  .search-box input { width: 130px; }
 }
 @media (max-width: 900px) {
   .sidebar { position: fixed; top: 56px; bottom: 0; left: 0; box-shadow: var(--shadow-md); }
@@ -548,11 +580,23 @@ button { cursor: pointer; }
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
         Print Week
       </button>
+      <button class="sync-pill sync-probing" id="cloudSyncPill" title="Firebase Cloud Sync status — click for diagnostics">
+        <span class="sync-dot"></span>
+        <span id="cloudSyncText">Connecting…</span>
+      </button>
       <button class="icon-btn" id="btnSettings" title="Settings & Data Backup">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
     </div>
   </header>
+
+  <div class="cloud-alert-banner" id="cloudAlertBanner">
+    <span id="cloudAlertText"></span>
+    <div style="display:flex;gap:6px;">
+      <button class="btn btn-sm" id="btnOpenCloudDiagFromBanner">Firebase Diagnostics</button>
+      <button class="btn btn-sm" id="btnDismissCloudBanner">&times;</button>
+    </div>
+  </div>
 
   <div class="search-banner" id="searchBanner">
     <span id="searchSummary"></span>
@@ -797,8 +841,29 @@ button { cursor: pointer; }
       </div>
     </div>
     <div class="modal-foot">
-      <span style="font-size:11.5px;color:var(--text-muted);">Everything auto-saves locally in your browser (localStorage).</span>
-      <button class="btn btn-primary" data-close="settingsModal">Done</button>
+      <span style="font-size:11.5px;color:var(--text-muted);">Auto-syncs keylessly to Firebase RTDB (<code>sci-interactive-data</code>) + local cache.</span>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-sm" id="btnOpenCloudFromSettings">Cloud Diagnostics</button>
+        <button class="btn btn-primary" data-close="settingsModal">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FIREBASE CLOUD SYNC DIAGNOSTICS MODAL -->
+<div class="modal-backdrop" id="cloudModal">
+  <div class="modal-card narrow">
+    <div class="modal-head">
+      <div class="modal-title">
+        <span>☁️ Firebase Cloud Sync Diagnostics</span>
+        <span class="count-badge">sci-interactive-data</span>
+      </div>
+      <button class="icon-btn" data-close="cloudModal">&times;</button>
+    </div>
+    <div class="modal-body" id="cloudModalBody"></div>
+    <div class="modal-foot">
+      <span style="font-size:11.5px;color:var(--text-muted);">Keyless RTDB (zero embedded keys) · Automatic cross-device sync</span>
+      <button class="btn btn-primary" data-close="cloudModal">Close</button>
     </div>
   </div>
 </div>
@@ -1456,25 +1521,10 @@ button { cursor: pointer; }
     };
   }
 
-  // Optional Gemini Vision AI Extractor (User provides own free Google AI Studio key, stays in local browser)
-  async function extractWithGeminiAI(apiKey, calendarFile, timetableFile) {
-    const parts = [];
-    async function fileToInline(file) {
-      const buf = await file.arrayBuffer();
-      const u8 = new Uint8Array(buf);
-      let bin = '';
-      for (let i = 0; i < u8.length; i += 8192) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 8192));
-      return { inline_data: { mime_type: file.type || (file.name.endsWith('.pdf') ? 'application/pdf' : 'image/png'), data: btoa(bin) } };
-    }
-    if (timetableFile) parts.push(await fileToInline(timetableFile));
-    if (calendarFile) parts.push(await fileToInline(calendarFile));
-
-    const prompt = `You are extracting a Hong Kong secondary school teacher's personal timetable (aSc Timetables, columns A1-A5, B1-B5, periods 1-7) and/or school calendar into clean JSON.
-Return ONLY valid JSON (no markdown fences) with this schema:
+  // Zero-Key AI Timetable Prompt (sci-interactive-html-v3 Zero-Key Security Policy: no embedded keys or direct LLM endpoints)
+  const TIMETABLE_AI_PROMPT = `Extract this Hong Kong secondary school teacher's personal timetable (aSc Timetables, columns A1-A5, B1-B5, periods 1-7) into ONLY valid JSON (no markdown fences) matching this exact schema:
 {
-  "teacherName": "string (e.g. 余利勤)",
-  "startYear": 2027,
-  "endYear": 2028,
+  "teacherName": "余利勤",
   "normalBells": { "1":["8:30","9:20"], "2":["9:20","10:10"], "3":["10:30","11:20"], "4":["11:20","12:10"], "5":["13:20","14:10"], "6":["14:10","15:00"], "7":["15:00","15:50"] },
   "timetable": {
     "A1": [ { "periods":[3], "cls":"Assembly", "room":"HALL" }, { "periods":[4], "cls":"5S PHY", "room":"614" } ],
@@ -1483,32 +1533,39 @@ Return ONLY valid JSON (no markdown fences) with this schema:
   }
 }
 Rules:
-- Merge consecutive identical classes on the same day into double periods like "periods":[3,4] or [6,7].
-- If a cell is vertically split into two alternating classes (like SPL and 3A PHY on A2 P6-7), put the left one in cls/room and right one in altCls/altRoom.
-- Use concise class names like "5S PHY", "6S PHY", "2C IS", "3A PHY", "3D STEAM", "Assembly", "祈禱堂", "F3 共備", "F2 共備", "STEM 共備", "祈禱組長", "AI for Sci" matching the timetable image.
-- Only include keys that can be read from the uploaded file(s).`;
-
-    parts.push({ text: prompt });
-    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json' } }),
-    });
-    if (!resp.ok) {
-      const errTxt = await resp.text();
-      throw new Error(`Gemini API HTTP ${resp.status}: ${errTxt.slice(0, 180)}`);
-    }
-    const json = await resp.json();
-    const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    const cleaned = text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-    return JSON.parse(cleaned);
-  }
+- Merge consecutive identical lessons on the same day into double periods like "periods":[3,4] or [6,7].
+- For vertically split alternating slots (like A2 P6-7), put the left class in cls/room and the right class in altCls/altRoom.
+- Keep Traditional Chinese names accurately (e.g. 祈禱堂, F3 共備, F2 共備, STEM 共備, 祈禱組長, AI for Sci).`;
 
   /* =========================================================================
-     5. STATE & PERSISTENCE (Multi-Academic-Year Compatible!)
+     5. KEYLESS FIREBASE REALTIME DATABASE (sci-interactive-data) + STATE
+        Zero embedded keys (sci-interactive-html-v3 standard).
+        Multi-region auto-probe + live cross-device sync + localStorage fallback.
      ========================================================================= */
+  const FIREBASE_BASE_CONFIG = {
+    projectId: 'sci-interactive-data',
+  };
+  const CANDIDATE_DB_URLS = [
+    'https://sci-interactive-data-default-rtdb.asia-southeast1.firebasedatabase.app',
+    'https://sci-interactive-data-default-rtdb.firebaseio.com',
+    'https://sci-interactive-data-default-rtdb.europe-west1.firebasedatabase.app',
+  ];
+  const APP_ROOT_PATH = 'lessons/swc_my_schedule_planner_ylk';
   const STORAGE_KEY = 'swc_schedule_planner_2627_v2';
   const LEGACY_KEY = 'swc_schedule_planner_2627_v1';
+  const LS_DBURL_KEY = 'swc_schedule_planner_custom_dburl';
+  const LS_LOCAL_TS_KEY = 'swc_schedule_planner_local_ts';
+  const LS_PENDING_DIRTY_KEY = 'swc_schedule_planner_pending_dirty';
+  const CLIENT_ID = `cli-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+
+  const FIREBASE_RULES_TEMPLATE = JSON.stringify({
+    rules: {
+      lessons: {
+        '.read': true,
+        '.write': true,
+      },
+    },
+  }, null, 2);
 
   function getRealTodayISO() { return toISO(new Date()); }
 
@@ -1525,7 +1582,7 @@ Rules:
       lessonNotes: {},
       extraLessons: {},
       customActivities: {},
-      settings: { f6Mode: 'dim', autoDuties: true, geminiKey: '' },
+      settings: { f6Mode: 'dim', autoDuties: true },
       ui: {
         view: 'board', boardSpan: 3,
         anchorDate: todayInYear === '2026-12-15' ? '2026-12-14' : addDays(todayInYear, -1),
@@ -1545,9 +1602,11 @@ Rules:
       const def = defaultState();
       const mergedYears = { '2026-2027': create20262027Config(), ...(parsed.yearConfigs || {}) };
       const activeYearId = mergedYears[parsed.activeYearId] ? parsed.activeYearId : '2026-2027';
+      const cleanSettings = { ...def.settings, ...(parsed.settings || {}) };
+      delete cleanSettings.geminiKey;
       return {
         ...def, ...parsed, activeYearId, yearConfigs: mergedYears,
-        settings: { ...def.settings, ...(parsed.settings || {}) },
+        settings: cleanSettings,
         ui: { ...def.ui, ...(parsed.ui || {}) },
       };
     } catch { return defaultState(); }
@@ -1564,9 +1623,319 @@ Rules:
   let printLayout = 'classic';
   let dragPayload = null;
   let toastTimer = null;
-
-  // Wizard state
   let wiz = null;
+
+  // Cloud sync runtime state
+  let fbApp = null;
+  let fbDb = null;
+  let fbRootRef = null;
+  let cloudSaveTimer = null;
+  const cloud = {
+    status: 'probing', // 'probing' | 'online' | 'saving' | 'local' | 'error'
+    activeDbUrl: '',
+    probeLog: [],
+    lastSyncAt: null,
+    lastWriteError: '',
+    initialLoaded: false,
+    lastSyncedPayloadJson: '',
+    pendingDirty: (() => { try { return localStorage.getItem(LS_PENDING_DIRTY_KEY) === '1'; } catch { return false; } })(),
+  };
+
+  function serializeCloudPayload(st) {
+    const cleanSettings = { f6Mode: st.settings?.f6Mode || 'dim', autoDuties: st.settings?.autoDuties !== false };
+    return JSON.stringify({
+      activeYearId: st.activeYearId || '2026-2027',
+      yearConfigs: st.yearConfigs || { '2026-2027': create20262027Config() },
+      tba: st.tba || [],
+      todos: st.todos || {},
+      lessonNotes: st.lessonNotes || {},
+      extraLessons: st.extraLessons || {},
+      customActivities: st.customActivities || {},
+      settings: cleanSettings,
+    });
+  }
+
+  function applyCloudPayloadJson(payloadJson) {
+    const parsed = JSON.parse(payloadJson);
+    const def = defaultState();
+    const mergedYears = { '2026-2027': create20262027Config(), ...(parsed.yearConfigs || {}) };
+    const nextYearId = mergedYears[parsed.activeYearId] ? parsed.activeYearId : state.activeYearId;
+    const yearChanged = nextYearId !== state.activeYearId;
+    state.activeYearId = nextYearId;
+    state.yearConfigs = mergedYears;
+    state.tba = Array.isArray(parsed.tba) ? parsed.tba : [];
+    state.todos = parsed.todos && typeof parsed.todos === 'object' ? parsed.todos : {};
+    state.lessonNotes = parsed.lessonNotes && typeof parsed.lessonNotes === 'object' ? parsed.lessonNotes : {};
+    state.extraLessons = parsed.extraLessons && typeof parsed.extraLessons === 'object' ? parsed.extraLessons : {};
+    state.customActivities = parsed.customActivities && typeof parsed.customActivities === 'object' ? parsed.customActivities : {};
+    state.settings = { ...def.settings, ...(parsed.settings || {}) };
+    rebuildActiveYearCalendar();
+    if (yearChanged) {
+      const cfg = activeYear();
+      if (state.ui.anchorDate < cfg.startDate || state.ui.anchorDate > cfg.endDate) {
+        const t = getTodayISOForActiveYear();
+        state.ui.anchorDate = (state.ui.boardSpan === 3 && t > cfg.startDate) ? addDays(t, -1) : t;
+        state.ui.calMonth = t.slice(0, 7);
+        state.ui.sheetMonth = t.slice(0, 7);
+      }
+    }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  function setCloudUI(mode, alertMessage = '') {
+    cloud.status = mode;
+    const pill = document.getElementById('cloudSyncPill');
+    const txt = document.getElementById('cloudSyncText');
+    const banner = document.getElementById('cloudAlertBanner');
+    const bannerTxt = document.getElementById('cloudAlertText');
+    if (pill && txt) {
+      pill.className = `sync-pill sync-${mode}`;
+      if (mode === 'probing') txt.textContent = 'Connecting…';
+      else if (mode === 'saving') txt.textContent = 'Saving…';
+      else if (mode === 'online') txt.textContent = 'Cloud Sync ✓';
+      else if (mode === 'error') txt.textContent = 'Sync Error';
+      else txt.textContent = 'Local Only';
+    }
+    if (banner && bannerTxt) {
+      if (alertMessage) {
+        bannerTxt.textContent = alertMessage;
+        banner.classList.add('show');
+      } else if (mode === 'online') {
+        banner.classList.remove('show');
+      }
+    }
+    if (document.getElementById('cloudModal')?.classList.contains('open')) {
+      renderCloudDiagnosticsModal();
+    }
+  }
+
+  async function probeDbUrl(url) {
+    const clean = String(url || '').trim().replace(/\/+$/, '');
+    if (!clean) return { url: clean, ok: false, status: 0, error: 'Empty URL' };
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    try {
+      const resp = await fetch(`${clean}/lessons.json?shallow=true`, { method: 'GET', signal: ctrl.signal });
+      clearTimeout(timer);
+      return { url: clean, ok: resp.ok, status: resp.status, error: resp.ok ? null : `HTTP ${resp.status}` };
+    } catch (err) {
+      clearTimeout(timer);
+      return { url: clean, ok: false, status: 0, error: err.name === 'AbortError' ? 'Timeout' : (err.message || 'Network error') };
+    }
+  }
+
+  async function pushStateToCloud(force = false) {
+    if (!fbRootRef) return false;
+    const payloadJson = serializeCloudPayload(state);
+    if (!force && payloadJson === cloud.lastSyncedPayloadJson) {
+      cloud.pendingDirty = false;
+      return true;
+    }
+    setCloudUI('saving');
+    const nowTs = Date.now();
+    try {
+      await fbRootRef.set({
+        meta: {
+          updatedAt: nowTs,
+          clientId: CLIENT_ID,
+          activeYearId: state.activeYearId,
+          teacherName: activeYear().teacherName || '余利勤',
+          yearCount: Object.keys(state.yearConfigs || {}).length,
+          tbaCount: (state.tba || []).length,
+        },
+        payloadJson,
+      });
+      cloud.lastSyncedPayloadJson = payloadJson;
+      cloud.lastSyncAt = new Date(nowTs);
+      cloud.lastWriteError = '';
+      cloud.pendingDirty = false;
+      try {
+        localStorage.setItem(LS_LOCAL_TS_KEY, String(nowTs));
+        localStorage.removeItem(LS_PENDING_DIRTY_KEY);
+      } catch {}
+      setCloudUI('online');
+      return true;
+    } catch (err) {
+      cloud.lastWriteError = err.message || err.code || 'Write failed';
+      setCloudUI('error', `Firebase 寫入失敗 (${cloud.lastWriteError}) — 已暫存於本機瀏覽器。請檢查 /lessons 規則或網路連線。`);
+      return false;
+    }
+  }
+
+  function scheduleCloudSave(immediate = false) {
+    const payloadJson = serializeCloudPayload(state);
+    if (payloadJson === cloud.lastSyncedPayloadJson) return;
+    cloud.pendingDirty = true;
+    try {
+      localStorage.setItem(LS_LOCAL_TS_KEY, String(Date.now()));
+      localStorage.setItem(LS_PENDING_DIRTY_KEY, '1');
+    } catch {}
+    if (!fbRootRef || !cloud.initialLoaded) return;
+    clearTimeout(cloudSaveTimer);
+    if (immediate) {
+      pushStateToCloud(false);
+    } else {
+      setCloudUI('saving');
+      cloudSaveTimer = setTimeout(() => { pushStateToCloud(false); }, 450);
+    }
+  }
+
+  async function initCloudSync(customUrlOverride) {
+    setCloudUI('probing');
+    cloud.probeLog = [];
+
+    if (typeof firebase === 'undefined' || !firebase.database) {
+      cloud.initialLoaded = true;
+      cloud.probeLog.push({ url: 'Firebase SDK', ok: false, status: 0, error: 'Offline / SDK unavailable' });
+      setCloudUI('local');
+      return false;
+    }
+
+    const urls = [];
+    if (customUrlOverride) urls.push(customUrlOverride.trim());
+    const savedCustom = localStorage.getItem(LS_DBURL_KEY);
+    if (savedCustom && !urls.includes(savedCustom)) urls.push(savedCustom);
+    for (const u of CANDIDATE_DB_URLS) {
+      if (!urls.includes(u)) urls.push(u);
+    }
+
+    let matched = null;
+    for (const u of urls) {
+      const res = await probeDbUrl(u);
+      cloud.probeLog.push(res);
+      if (res.ok) { matched = res.url; break; }
+    }
+
+    if (!matched) {
+      cloud.initialLoaded = true;
+      const firstErr = cloud.probeLog[0];
+      let reason = '';
+      if (firstErr && (firstErr.status === 401 || firstErr.status === 403)) {
+        reason = 'Firebase /lessons 權限拒絕 (HTTP 401/403) — 目前使用本機儲存模式，請點擊右側檢查規則。';
+      } else if (firstErr && firstErr.status === 404) {
+        reason = '找不到 Firebase Realtime Database (HTTP 404) — 請在診斷視窗輸入正確網址。';
+      }
+      setCloudUI('local', reason);
+      return false;
+    }
+
+    try {
+      if (fbRootRef) { try { fbRootRef.off(); } catch {} }
+      if (fbApp) { try { await fbApp.delete(); } catch {} }
+      fbApp = firebase.initializeApp({
+        projectId: FIREBASE_BASE_CONFIG.projectId,
+        databaseURL: matched,
+      }, 'swc_schedule_planner_' + Date.now());
+      fbDb = fbApp.database();
+      fbRootRef = fbDb.ref(APP_ROOT_PATH);
+      cloud.activeDbUrl = matched;
+
+      fbRootRef.on('value', async (snap) => {
+        const val = snap.val();
+        if (val && typeof val.payloadJson === 'string') {
+          const remoteTs = val.meta?.updatedAt || 0;
+          const isEcho = val.meta?.clientId === CLIENT_ID && val.payloadJson === cloud.lastSyncedPayloadJson;
+          if (!isEcho) {
+            const localTs = parseInt(localStorage.getItem(LS_LOCAL_TS_KEY) || '0', 10);
+            if (!cloud.initialLoaded && cloud.pendingDirty && localTs > remoteTs) {
+              // Local unsynced offline edits are newer than cloud
+              cloud.initialLoaded = true;
+              await pushStateToCloud(true);
+              return;
+            }
+            try {
+              applyCloudPayloadJson(val.payloadJson);
+              cloud.lastSyncedPayloadJson = val.payloadJson;
+              cloud.lastSyncAt = remoteTs ? new Date(remoteTs) : new Date();
+              cloud.pendingDirty = false;
+              try { localStorage.removeItem(LS_PENDING_DIRTY_KEY); } catch {}
+              cloud.initialLoaded = true;
+              setCloudUI('online');
+              // Avoid disrupting an active text input while the user is typing
+              if (!document.activeElement?.matches('input, textarea, select')) {
+                render();
+              }
+            } catch (err) {
+              console.error('Failed to parse cloud payload:', err);
+            }
+          } else {
+            cloud.lastSyncAt = remoteTs ? new Date(remoteTs) : new Date();
+            cloud.initialLoaded = true;
+            setCloudUI('online');
+          }
+        } else {
+          // Empty cloud node on first boot: seed Firebase with current schedule & tasks
+          cloud.initialLoaded = true;
+          await pushStateToCloud(true);
+        }
+      }, (err) => {
+        console.error('Firebase listener error:', err);
+        cloud.initialLoaded = true;
+        cloud.lastWriteError = err.message || err.code || 'Listener error';
+        setCloudUI('local', `Firebase 監聽錯誤：${cloud.lastWriteError}`);
+      });
+      return true;
+    } catch (err) {
+      console.error('Firebase init error:', err);
+      cloud.initialLoaded = true;
+      setCloudUI('local', `Firebase 初始化失敗：${err.message || err}`);
+      return false;
+    }
+  }
+
+  function renderCloudDiagnosticsModal() {
+    const body = document.getElementById('cloudModalBody');
+    if (!body) return;
+    const statusLabel = {
+      online: '🟢 Cloud Sync Active (即時雲端同步中)',
+      saving: '🔵 Saving changes to Firebase…',
+      probing: '🟡 Probing Firebase Realtime Database…',
+      local: '🟠 Local Storage Mode (Offline / Cross-Tab Sync)',
+      error: '🔴 Cloud Write Error (Cached Locally)',
+    }[cloud.status] || cloud.status;
+
+    const lastStr = cloud.lastSyncAt ? cloud.lastSyncAt.toLocaleTimeString() : 'Not yet synced';
+    body.innerHTML = `
+      <div style="padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#fafbfd;margin-bottom:12px;">
+        <div style="font-weight:700;font-size:13.5px;">${statusLabel}</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">
+          <div><strong>Project:</strong> <code>${escHtml(FIREBASE_BASE_CONFIG.projectId)}</code> (Keyless RTDB)</div>
+          <div><strong>RTDB Path:</strong> <code>/${escHtml(APP_ROOT_PATH)}</code></div>
+          <div><strong>Active URL:</strong> <code>${escHtml(cloud.activeDbUrl || 'None connected')}</code></div>
+          <div><strong>Last Synced:</strong> ${escHtml(lastStr)}</div>
+          ${cloud.lastWriteError ? `<div style="color:var(--rose);margin-top:3px;"><strong>Last Error:</strong> ${escHtml(cloud.lastWriteError)}</div>` : ''}
+        </div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;">
+          <button class="btn btn-sm btn-primary" id="btnCloudPushNow">↑ Sync Now (Push)</button>
+          <button class="btn btn-sm" id="btnCloudPullNow">↓ Pull Latest</button>
+          <button class="btn btn-sm" id="btnCloudReconnect">↻ Re-probe Regions</button>
+        </div>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Multi-Region Auto-Probe Log</div>
+        ${cloud.probeLog.length
+          ? cloud.probeLog.map(p => `<div class="probe-row"><span style="overflow:hidden;text-overflow:ellipsis;">${escHtml(p.url)}</span><span style="font-weight:700;color:${p.ok ? '#065f46' : '#be123c'};">${p.ok ? '200 OK' : escHtml(p.error || 'ERR')}</span></div>`).join('')
+          : '<div style="font-size:12px;color:var(--text-muted);">No probe attempts yet.</div>'}
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:700;margin-bottom:4px;">Custom Realtime Database URL (Optional Override)</div>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="inputCustomDbUrl" value="${escHtml(localStorage.getItem(LS_DBURL_KEY) || cloud.activeDbUrl || '')}" placeholder="https://sci-interactive-data-default-rtdb.asia-southeast1.firebasedatabase.app" style="flex:1;border:1px solid var(--border-strong);border-radius:7px;padding:5px 8px;font-size:12px;font-family:var(--mono);" />
+          <button class="btn btn-sm btn-primary" id="btnTestCustomDbUrl">Test &amp; Save</button>
+        </div>
+      </div>
+
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:12px;font-weight:700;">Required Firebase RTDB Rules (<code>/lessons</code>)</span>
+          <button class="btn btn-sm" id="btnCopyFbRules">Copy Rules JSON</button>
+        </div>
+        <pre class="rules-pre">${escHtml(FIREBASE_RULES_TEMPLATE)}</pre>
+      </div>
+    `;
+  }
 
   function activeYear() { return state.yearConfigs[state.activeYearId] || state.yearConfigs['2026-2027']; }
 
@@ -1586,7 +1955,33 @@ Rules:
   }
   rebuildActiveYearCalendar();
 
-  function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} }
+  function saveState(immediateCloud = true) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    scheduleCloudSave(immediateCloud);
+  }
+
+  // Cross-tab localStorage sync fallback (keeps 2 local browser tabs live even offline)
+  window.addEventListener('storage', (e) => {
+    if (e.key === STORAGE_KEY && e.newValue) {
+      try {
+        const incoming = JSON.parse(e.newValue);
+        const pJson = serializeCloudPayload(incoming);
+        if (pJson !== serializeCloudPayload(state)) {
+          applyCloudPayloadJson(pJson);
+          render();
+        }
+      } catch {}
+    }
+  });
+
+  // Flush any pending debounced cloud save on tab hide / close
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && cloud.pendingDirty && fbRootRef) {
+      clearTimeout(cloudSaveTimer);
+      pushStateToCloud(false);
+    }
+  });
+
   function showToast(msg) {
     const el = document.getElementById('toast');
     el.textContent = msg; el.classList.add('show');
@@ -1651,13 +2046,13 @@ Rules:
     const mInfo = formatShortDate(mon), fInfo = formatShortDate(fri);
     const wc = (cfg.weekCycles || {})[sun] || '';
     const rangeStr = `${mInfo.mon} ${mInfo.day}–${fInfo.mon === mInfo.mon ? fInfo.day : fInfo.mon + ' ' + fInfo.day}`;
-    if (wc.startsWith('A')) return { text: `Week ${wc} · ${rangeStr}`, cls: 'cyc-A' };
-    if (wc.startsWith('B')) return { text: `Week ${wc} · ${rangeStr}`, cls: 'cyc-B' };
-    if (wc === '*') return { text: `Special · ${rangeStr}`, cls: 'cyc-S' };
+    if (wc.startsWith('A')) return { text: `Week ${wc} · ${rangeStr}`, shortText: `Week ${wc}`, cls: 'cyc-A' };
+    if (wc.startsWith('B')) return { text: `Week ${wc} · ${rangeStr}`, shortText: `Week ${wc}`, cls: 'cyc-B' };
+    if (wc === '*') return { text: `Special · ${rangeStr}`, shortText: 'Special', cls: 'cyc-S' };
     const mi = getDayInfo(mon);
-    if (mi.type === 'holiday') return { text: `Holiday · ${rangeStr}`, cls: 'cyc-H' };
-    if (mi.type === 'exam') return { text: `Exam · ${rangeStr}`, cls: 'cyc-S' };
-    return { text: rangeStr, cls: 'cyc-S' };
+    if (mi.type === 'holiday') return { text: `Holiday · ${rangeStr}`, shortText: 'Holiday', cls: 'cyc-H' };
+    if (mi.type === 'exam') return { text: `Exam · ${rangeStr}`, shortText: 'Exam', cls: 'cyc-S' };
+    return { text: rangeStr, shortText: rangeStr, cls: 'cyc-S' };
   }
 
   function parseDurMinutes(str) {
@@ -1705,7 +2100,7 @@ Rules:
 
     const wc = getWeekCycleLabel(state.ui.anchorDate);
     const badge = document.getElementById('headerWeekCycle');
-    badge.textContent = wc.text; badge.className = `week-cycle-pill ${wc.cls}`;
+    badge.textContent = wc.shortText || wc.text; badge.title = wc.text; badge.className = `week-cycle-pill ${wc.cls}`;
 
     document.querySelectorAll('#mainViewSwitch button').forEach(b => b.classList.toggle('active', b.dataset.view === state.ui.view));
     document.getElementById('btnClearSearch').classList.toggle('show', Boolean(searchQuery));
@@ -2143,7 +2538,7 @@ Rules:
         <!-- PERSONAL TIMETABLE IMAGE / PDF UPLOAD -->
         <div class="dropzone ${wiz.ttStatus ? 'loaded' : ''}" id="dropTimetable">
           <h4>🗓️ 2. New Personal Timetable (PNG / JPG / PDF)</h4>
-          <p>Upload your <code>aSc Timetables</code> image or PDF. Use optional Gemini Vision AI below to auto-fill all A1–B5 slots in seconds, or view it side-by-side while editing in Step 2.</p>
+          <p>Upload your <code>aSc Timetables</code> image or PDF to pin it as a side-by-side reference in Step 2, copy last year's grid, or use the zero-key AI Prompt / JSON importer below.</p>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px;">
             <label class="btn btn-primary btn-sm" style="cursor:pointer;">
               Choose Timetable File
@@ -2155,15 +2550,18 @@ Rules:
         </div>
       </div>
 
-      <!-- OPTIONAL GEMINI VISION AI EXTRACTOR -->
-      <div class="wiz-ai-bar">
-        <div style="flex:1;min-width:240px;">
-          <div style="font-weight:700;font-size:13px;color:#364fc7;">✨ Optional: Smart AI Auto-Fill for Timetable Image (Gemini Vision)</div>
-          <div style="font-size:11.5px;color:var(--text-muted);">School Calendar PDFs parse <strong>100% offline with no API key</strong>. To also auto-read your uploaded Timetable PNG/JPG with Traditional Chinese &amp; split cells, enter a free Google AI Studio key (stored locally in your browser only).</div>
+      <!-- ZERO-KEY AI TIMETABLE HELPER (Poe / ChatGPT / Gemini Prompt + Paste JSON) -->
+      <div class="wiz-ai-bar" style="flex-direction:column;align-items:stretch;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <div>
+            <div style="font-weight:700;font-size:13px;color:#364fc7;">✨ Optional: Zero-Key AI Timetable Extractor (Works in HK with Poe / ChatGPT / Gemini)</div>
+            <div style="font-size:11.5px;color:var(--text-muted);">School Calendar PDFs parse <strong>100% automatically offline</strong>. For a Timetable image, click <strong>Copy Prompt</strong>, send it + your timetable screenshot to any AI chat, then paste the returned JSON below.</div>
+          </div>
+          <button class="btn btn-primary btn-sm" id="wizCopyAiPrompt">📋 Copy Timetable AI Prompt</button>
         </div>
-        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-          <input type="password" id="wizGeminiKey" value="${escHtml(state.settings.geminiKey || '')}" placeholder="Gemini API Key (optional)" style="border:1px solid var(--border-strong);border-radius:7px;padding:5px 8px;font-size:12px;width:190px;background:#fff;" />
-          <button class="btn btn-primary btn-sm" id="wizRunAiExtract" ${wiz.aiBusy ? 'disabled' : ''}>${wiz.aiBusy ? 'Reading with AI…' : '✨ Auto-Extract Timetable'}</button>
+        <div style="display:flex;gap:8px;align-items:flex-start;margin-top:4px;">
+          <textarea id="wizAiJsonInput" rows="2" placeholder='Paste JSON from AI chat here (e.g. {"teacherName":"余利勤","timetable":{"A1":[...]}})' style="flex:1;border:1px solid var(--border-strong);border-radius:7px;padding:6px 8px;font-size:11.5px;font-family:var(--mono);background:#fff;resize:vertical;"></textarea>
+          <button class="btn btn-sm btn-success" id="wizApplyAiJson" style="height:44px;">Apply JSON →</button>
         </div>
       </div>
 
@@ -2706,7 +3104,6 @@ Rules:
     else if (e.target.id === 'wizTeacherName') { d.teacherName = e.target.value.trim(); }
     else if (e.target.id === 'wizSchoolName') { d.schoolName = e.target.value.trim(); }
     else if (e.target.id === 'wizF6Farewell') { d.f6FarewellDate = e.target.value; }
-    else if (e.target.id === 'wizGeminiKey') { state.settings.geminiKey = e.target.value.trim(); saveState(); }
     else if (e.target.dataset.bellEdit) {
       const [mode, p, idx] = e.target.dataset.bellEdit.split(':');
       const target = mode === 'shorter' ? d.shorterBells : d.normalBells;
@@ -2749,16 +3146,22 @@ Rules:
       d.timetable = { A1:[], A2:[], A3:[], A4:[], A5:[], B1:[], B2:[], B3:[], B4:[], B5:[] };
       wiz.selectedCell = null;
       renderWizard();
-    } else if (e.target.id === 'wizRunAiExtract') {
-      const key = document.getElementById('wizGeminiKey')?.value.trim();
-      if (!key) { alert('Please enter a Google AI Studio Gemini API key first (or edit cells directly in Step 2 using your uploaded image as reference).'); return; }
-      if (!wiz.ttFile && !wiz.calFile) { alert('Please upload your Timetable image/PDF first.'); return; }
-      state.settings.geminiKey = key; saveState();
-      wiz.aiBusy = true; renderWizard();
+    } else if (e.target.id === 'wizCopyAiPrompt') {
       try {
-        const res = await extractWithGeminiAI(key, null, wiz.ttFile || wiz.calFile);
+        await navigator.clipboard.writeText(TIMETABLE_AI_PROMPT);
+        showToast('Copied timetable prompt! Paste + upload screenshot in Poe / ChatGPT / Gemini.');
+      } catch {
+        prompt('Copy this prompt and send it with your timetable screenshot to Poe / ChatGPT / Gemini:', TIMETABLE_AI_PROMPT);
+      }
+    } else if (e.target.id === 'wizApplyAiJson') {
+      const raw = (document.getElementById('wizAiJsonInput')?.value || '').trim();
+      if (!raw) { alert('Please paste the JSON returned by your AI chat first.'); return; }
+      try {
+        const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+        const res = JSON.parse(cleaned);
         if (res.teacherName) d.teacherName = res.teacherName;
         if (res.normalBells) d.normalBells = res.normalBells;
+        if (res.shorterBells) d.shorterBells = res.shorterBells;
         if (res.timetable) {
           const days = ['A1','A2','A3','A4','A5','B1','B2','B3','B4','B5'];
           days.forEach(day => {
@@ -2766,18 +3169,17 @@ Rules:
               periods: sl.periods || [1],
               cls: sl.cls || '',
               room: sl.room || '',
-              cat: guessCategory(sl.cls),
-              ...(sl.altCls ? { altCls: sl.altCls, altRoom: sl.altRoom || '', altCat: guessCategory(sl.altCls) } : {}),
+              cat: sl.cat || guessCategory(sl.cls),
+              ...(sl.altCls ? { altCls: sl.altCls, altRoom: sl.altRoom || '', altCat: sl.altCat || guessCategory(sl.altCls) } : {}),
             }));
           });
         }
-        wiz.ttStatus = 'AI extracted personal timetable successfully! Review in Step 2.';
-        showToast('Timetable extracted with Gemini AI!');
+        wiz.ttStatus = 'Imported timetable JSON successfully! Review & fine-tune in Step 2.';
+        showToast('Timetable JSON imported!');
         wiz.step = 2;
+        renderWizard();
       } catch (err) {
-        alert('AI extraction failed: ' + err.message);
-      } finally {
-        wiz.aiBusy = false; renderWizard();
+        alert('Could not parse JSON: ' + err.message);
       }
     } else if (e.target.closest('[data-wiz-cell]')) {
       const [day, p] = e.target.closest('[data-wiz-cell]').dataset.wizCell.split(':');
@@ -2910,7 +3312,7 @@ Rules:
       const lid = e.target.dataset.lessonId;
       if (!state.lessonNotes[lid]) state.lessonNotes[lid] = { topic: '', hw: '' };
       state.lessonNotes[lid][e.target.dataset.lessonField] = e.target.value;
-      saveState();
+      saveState(false);
     }
   });
   document.addEventListener('change', e => {
@@ -3039,17 +3441,88 @@ Rules:
   });
 
   document.getElementById('btnResetData').addEventListener('click', () => {
-    if (confirm('Reset all tasks, reminders, topics, and custom academic years back to defaults?')) {
+    if (confirm('Reset all tasks, reminders, topics, and custom academic years back to defaults (both locally and in Firebase cloud)?')) {
       localStorage.removeItem(STORAGE_KEY);
       state = defaultState();
       rebuildActiveYearCalendar();
+      saveState(true);
       render();
       document.getElementById('settingsModal').classList.remove('open');
-      showToast('Planner reset to defaults');
+      showToast('Planner reset to defaults & synced');
+    }
+  });
+
+  // Firebase Cloud Sync Diagnostics Modal Controls
+  function openCloudDiagnostics() {
+    renderCloudDiagnosticsModal();
+    document.getElementById('cloudModal').classList.add('open');
+  }
+  document.getElementById('cloudSyncPill').addEventListener('click', openCloudDiagnostics);
+  document.getElementById('btnOpenCloudDiagFromBanner').addEventListener('click', openCloudDiagnostics);
+  document.getElementById('btnDismissCloudBanner').addEventListener('click', () => {
+    document.getElementById('cloudAlertBanner').classList.remove('show');
+  });
+  document.getElementById('btnOpenCloudFromSettings').addEventListener('click', () => {
+    document.getElementById('settingsModal').classList.remove('open');
+    openCloudDiagnostics();
+  });
+
+  document.getElementById('cloudModalBody').addEventListener('click', async (e) => {
+    if (e.target.id === 'btnCloudPushNow') {
+      if (!fbRootRef) {
+        const ok = await initCloudSync();
+        if (!ok) { showToast('Firebase unavailable — saved locally'); return; }
+      }
+      const ok = await pushStateToCloud(true);
+      if (ok) showToast('Synced to Firebase cloud ✓');
+    } else if (e.target.id === 'btnCloudPullNow') {
+      if (!fbRootRef) {
+        const ok = await initCloudSync();
+        if (!ok) { showToast('Firebase unavailable'); return; }
+      }
+      try {
+        const snap = await fbRootRef.once('value');
+        const val = snap.val();
+        if (val && typeof val.payloadJson === 'string') {
+          applyCloudPayloadJson(val.payloadJson);
+          cloud.lastSyncedPayloadJson = val.payloadJson;
+          cloud.lastSyncAt = new Date();
+          setCloudUI('online');
+          render();
+          showToast('Pulled latest from Firebase cloud ✓');
+        } else {
+          showToast('Cloud node is empty — pushing local data');
+          await pushStateToCloud(true);
+        }
+      } catch (err) {
+        showToast('Pull failed: ' + (err.message || err.code));
+      }
+    } else if (e.target.id === 'btnCloudReconnect') {
+      await initCloudSync();
+      renderCloudDiagnosticsModal();
+    } else if (e.target.id === 'btnTestCustomDbUrl') {
+      const custom = (document.getElementById('inputCustomDbUrl')?.value || '').trim().replace(/\/+$/, '');
+      if (!custom) {
+        localStorage.removeItem(LS_DBURL_KEY);
+        await initCloudSync();
+      } else {
+        localStorage.setItem(LS_DBURL_KEY, custom);
+        const ok = await initCloudSync(custom);
+        showToast(ok ? 'Connected to custom Firebase RTDB ✓' : 'Custom URL probe failed — check log');
+      }
+      renderCloudDiagnosticsModal();
+    } else if (e.target.id === 'btnCopyFbRules') {
+      try {
+        await navigator.clipboard.writeText(FIREBASE_RULES_TEMPLATE);
+        showToast('Copied Firebase /lessons rules JSON');
+      } catch {
+        prompt('Copy these Firebase RTDB rules:', FIREBASE_RULES_TEMPLATE);
+      }
     }
   });
 
   render();
+  initCloudSync();
 })();
 </script>
 </body>
