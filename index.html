@@ -201,6 +201,7 @@ button { cursor: pointer; }
 .tag-Admin { background: #fef3c7; color: #92400e; }
 .tag-STEAM { background: #f3e8ff; color: #6b21a8; }
 .tag-Personal { background: #ecfdf5; color: #065f46; }
+.tag-Rolled { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; font-weight: 600; }
 .task-actions { display: flex; align-items: center; gap: 2px; opacity: 0; transition: opacity .12s ease; }
 .task-card:hover .task-actions, .task-card:focus-within .task-actions { opacity: 1; }
 .mini-act-btn { border: none; background: transparent; color: var(--text-muted); border-radius: 5px; padding: 2px 5px; font-size: 11px; display: inline-flex; align-items: center; gap: 3px; }
@@ -211,12 +212,47 @@ button { cursor: pointer; }
 .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
 .subbar { padding: 8px 16px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .subbar-left, .subbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.board-scroll { flex: 1; overflow: auto; padding: 14px 14px 28px; }
+.rollover-pill {
+  font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--bg); color: var(--text-muted);
+  display: inline-flex; align-items: center; gap: 4px; transition: all .15s ease;
+}
+.rollover-pill.is-on { background: var(--amber-soft); border-color: var(--amber-border); color: #b45309; }
+.rollover-pill:hover { filter: brightness(0.96); }
+.board-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.board-scroll {
+  flex: 1; overflow-x: auto; overflow-y: auto; padding: 14px 40px 28px;
+  scroll-behavior: smooth; cursor: grab;
+}
+.board-scroll.is-panning { cursor: grabbing; user-select: none; scroll-behavior: auto; }
+.board-scroll.is-panning * { user-select: none !important; }
+.board-scroll::-webkit-scrollbar { height: 9px; width: 9px; }
+.board-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+.board-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; border: 2px solid transparent; background-clip: content-box; }
 .board-grid { display: grid; gap: 14px; align-items: start; min-height: 100%; }
 .board-grid.cols-1 { grid-template-columns: minmax(340px, 680px); justify-content: center; }
 .board-grid.cols-3 { grid-template-columns: repeat(3, minmax(280px, 1fr)); }
-.board-grid.cols-5 { grid-template-columns: repeat(5, minmax(204px, 1fr)); gap: 11px; }
-.board-grid.cols-7 { grid-template-columns: repeat(7, minmax(195px, 1fr)); gap: 10px; }
+.board-grid.cols-5 { grid-template-columns: repeat(5, minmax(240px, 1fr)); gap: 12px; }
+.board-grid.cols-7 { grid-template-columns: repeat(7, minmax(266px, 1fr)); gap: 14px; }
+.board-edge-arrow {
+  position: absolute; top: 44%; transform: translateY(-50%); z-index: 18;
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 1px solid var(--border-strong); background: rgba(255,255,255,0.94);
+  color: var(--text); box-shadow: var(--shadow-sm);
+  display: grid; place-items: center; font-size: 20px; line-height: 1; padding: 0;
+  transition: transform .15s ease, background .15s ease, border-color .15s ease, box-shadow .15s ease;
+  backdrop-filter: blur(4px);
+}
+.board-edge-arrow.left { left: 6px; }
+.board-edge-arrow.right { right: 6px; }
+.board-edge-arrow:hover {
+  background: var(--surface); border-color: var(--primary); color: var(--primary);
+  box-shadow: 0 4px 14px rgba(59,91,219,.2); transform: translateY(-50%) scale(1.06);
+}
+.board-edge-arrow.drag-hover {
+  background: var(--primary); border-color: var(--primary); color: #fff;
+  box-shadow: 0 0 0 5px rgba(59,91,219,.24); transform: translateY(-50%) scale(1.14);
+}
 
 .day-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .day-col.is-today > .day-header { border-bottom-color: var(--primary); }
@@ -506,7 +542,10 @@ button { cursor: pointer; }
 }
 @media (max-width: 900px) {
   .sidebar { position: fixed; top: 56px; bottom: 0; left: 0; box-shadow: var(--shadow-md); }
-  .board-grid.cols-3, .board-grid.cols-5, .board-grid.cols-7 { grid-template-columns: 1fr; }
+  .board-scroll { padding: 12px 34px 24px; }
+  .board-grid.cols-3 { grid-template-columns: repeat(3, minmax(255px, 1fr)); }
+  .board-grid.cols-5 { grid-template-columns: repeat(5, minmax(240px, 1fr)); }
+  .board-grid.cols-7 { grid-template-columns: repeat(7, minmax(255px, 1fr)); }
   .upload-grid { grid-template-columns: 1fr; }
 }
 </style>
@@ -803,6 +842,17 @@ button { cursor: pointer; }
           <p>Automatically display configured recurring cycle-day duties on teaching days.</p>
         </div>
         <input type="checkbox" id="setAutoDuties" checked style="width:18px;height:18px;" />
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <h4>Auto-move unfinished To-Dos to next day</h4>
+          <p>Any unchecked To-Do task from an earlier day automatically rolls forward to Today so nothing gets missed.</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+          <button class="btn btn-sm" id="btnRolloverNow" title="Roll over all unfinished past tasks to Today right now">Roll Over Now</button>
+          <input type="checkbox" id="setAutoRollover" checked style="width:18px;height:18px;" />
+        </div>
       </div>
 
       <div class="setting-row">
@@ -1573,7 +1623,7 @@ Rules:
     const y2627 = create20262027Config();
     const realToday = getRealTodayISO();
     const in2627 = realToday >= y2627.startDate && realToday <= y2627.endDate;
-    const todayInYear = in2627 ? realToday : '2026-12-15';
+    const todayInYear = in2627 ? realToday : '2026-12-16';
     return {
       activeYearId: '2026-2027',
       yearConfigs: { '2026-2027': y2627 },
@@ -1582,11 +1632,12 @@ Rules:
       lessonNotes: {},
       extraLessons: {},
       customActivities: {},
-      settings: { f6Mode: 'dim', autoDuties: true },
+      settings: { f6Mode: 'dim', autoDuties: true, autoRollover: true },
       ui: {
-        view: 'board', boardSpan: 3,
-        anchorDate: todayInYear === '2026-12-15' ? '2026-12-14' : addDays(todayInYear, -1),
-        focusReturnSpan: 3, sidebarOpen: true, tbaFilter: 'all',
+        uiVer: 2,
+        view: 'board', boardSpan: 7,
+        anchorDate: todayInYear,
+        focusReturnSpan: 7, sidebarOpen: true, tbaFilter: 'all',
         sheetScope: 'week', sheetMonth: todayInYear.slice(0, 7),
         sheetShowTodo: true, sheetShowEmptyWeekends: false,
         calMonth: todayInYear.slice(0, 7), collapsedLessons: {},
@@ -1603,11 +1654,24 @@ Rules:
       const mergedYears = { '2026-2027': create20262027Config(), ...(parsed.yearConfigs || {}) };
       const activeYearId = mergedYears[parsed.activeYearId] ? parsed.activeYearId : '2026-2027';
       const cleanSettings = { ...def.settings, ...(parsed.settings || {}) };
+      if (typeof cleanSettings.autoRollover !== 'boolean') cleanSettings.autoRollover = true;
       delete cleanSettings.geminiKey;
+      const uiMerged = { ...def.ui, ...(parsed.ui || {}) };
+      if (!parsed.ui || (parsed.ui.uiVer || 0) < 2) {
+        const actCfg = mergedYears[activeYearId] || mergedYears['2026-2027'];
+        const realToday = getRealTodayISO();
+        const tInYear = (realToday >= actCfg.startDate && realToday <= actCfg.endDate)
+          ? realToday
+          : (actCfg.id === '2026-2027' ? '2026-12-16' : actCfg.startDate);
+        uiMerged.uiVer = 2;
+        uiMerged.boardSpan = 7;
+        uiMerged.focusReturnSpan = 7;
+        uiMerged.anchorDate = tInYear;
+      }
       return {
         ...def, ...parsed, activeYearId, yearConfigs: mergedYears,
         settings: cleanSettings,
-        ui: { ...def.ui, ...(parsed.ui || {}) },
+        ui: uiMerged,
       };
     } catch { return defaultState(); }
   }
@@ -1619,11 +1683,13 @@ Rules:
   let addingLessonDate = null;
   let editingTaskRef = null;
   let assignTargetTaskId = null;
-  let printWeekMon = getMonday('2026-12-15');
+  let printWeekMon = getMonday(state.ui.anchorDate || '2026-12-16');
   let printLayout = 'classic';
   let dragPayload = null;
   let toastTimer = null;
   let wiz = null;
+  let lastRealTodayISO = getRealTodayISO();
+  let bootLocalRolloverCount = 0;
 
   // Cloud sync runtime state
   let fbApp = null;
@@ -1642,7 +1708,11 @@ Rules:
   };
 
   function serializeCloudPayload(st) {
-    const cleanSettings = { f6Mode: st.settings?.f6Mode || 'dim', autoDuties: st.settings?.autoDuties !== false };
+    const cleanSettings = {
+      f6Mode: st.settings?.f6Mode || 'dim',
+      autoDuties: st.settings?.autoDuties !== false,
+      autoRollover: st.settings?.autoRollover !== false,
+    };
     return JSON.stringify({
       activeYearId: st.activeYearId || '2026-2027',
       yearConfigs: st.yearConfigs || { '2026-2027': create20262027Config() },
@@ -1669,17 +1739,84 @@ Rules:
     state.extraLessons = parsed.extraLessons && typeof parsed.extraLessons === 'object' ? parsed.extraLessons : {};
     state.customActivities = parsed.customActivities && typeof parsed.customActivities === 'object' ? parsed.customActivities : {};
     state.settings = { ...def.settings, ...(parsed.settings || {}) };
+    if (typeof state.settings.autoRollover !== 'boolean') state.settings.autoRollover = true;
     rebuildActiveYearCalendar();
     if (yearChanged) {
       const cfg = activeYear();
       if (state.ui.anchorDate < cfg.startDate || state.ui.anchorDate > cfg.endDate) {
         const t = getTodayISOForActiveYear();
-        state.ui.anchorDate = (state.ui.boardSpan === 3 && t > cfg.startDate) ? addDays(t, -1) : t;
+        state.ui.anchorDate = t;
         state.ui.calMonth = t.slice(0, 7);
         state.ui.sheetMonth = t.slice(0, 7);
       }
     }
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  /**
+   * Automatically move unfinished (unchecked) To-Do tasks from earlier days
+   * forward to Today so nothing slips through the cracks.
+   */
+  function rolloverUnfinishedTasks({ save = true, silent = false, force = false } = {}) {
+    if (!force && state.settings?.autoRollover === false) return 0;
+    const todayISO = getRealTodayISO();
+    const years = Object.values(state.yearConfigs || {});
+    const currentYear = years.find(y => y && todayISO >= y.startDate && todayISO <= y.endDate);
+    const minDate = currentYear ? currentYear.startDate : addDays(todayISO, -180);
+
+    const pastDates = Object.keys(state.todos || {})
+      .filter(ds => /^\d{4}-\d{2}-\d{2}$/.test(ds) && ds >= minDate && ds < todayISO)
+      .sort();
+
+    const rolledBatch = [];
+    for (const ds of pastDates) {
+      const list = Array.isArray(state.todos[ds]) ? state.todos[ds] : [];
+      const doneList = [];
+      const pendingList = [];
+      for (const task of list) {
+        if (task && !task.done) pendingList.push(task);
+        else if (task) doneList.push(task);
+      }
+      if (!pendingList.length) continue;
+      if (doneList.length) state.todos[ds] = doneList;
+      else delete state.todos[ds];
+      for (const task of pendingList) {
+        if (!task.rolledFrom) task.rolledFrom = ds;
+        rolledBatch.push(task);
+      }
+    }
+
+    if (!rolledBatch.length) return 0;
+
+    if (!Array.isArray(state.todos[todayISO])) state.todos[todayISO] = [];
+    const existingIds = new Set(state.todos[todayISO].map(t => t.id));
+    const uniqueToInsert = rolledBatch.filter(t => !existingIds.has(t.id));
+    if (!uniqueToInsert.length) return 0;
+
+    // Place rolled-over unfinished tasks at the top of Today in chronological order
+    state.todos[todayISO] = [...uniqueToInsert, ...state.todos[todayISO]];
+
+    if (save) saveState(true);
+    if (!silent) {
+      const f = formatShortDate(todayISO);
+      showToast(`Moved ${uniqueToInsert.length} unfinished task${uniqueToInsert.length > 1 ? 's' : ''} → Today (${f.dow} ${f.mon} ${f.day})`);
+    }
+    return uniqueToInsert.length;
+  }
+
+  function checkDayRollover(silent = false) {
+    const nowToday = getRealTodayISO();
+    if (nowToday !== lastRealTodayISO) {
+      if (state.ui.anchorDate === lastRealTodayISO) {
+        state.ui.anchorDate = nowToday;
+        state.ui.calMonth = nowToday.slice(0, 7);
+        state.ui.sheetMonth = nowToday.slice(0, 7);
+      }
+      lastRealTodayISO = nowToday;
+      const moved = rolloverUnfinishedTasks({ save: true, silent });
+      if (!moved) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {} }
+      render();
+    }
   }
 
   function setCloudUI(mode, alertMessage = '') {
@@ -1787,6 +1924,12 @@ Rules:
     if (typeof firebase === 'undefined' || !firebase.database) {
       cloud.initialLoaded = true;
       cloud.probeLog.push({ url: 'Firebase SDK', ok: false, status: 0, error: 'Offline / SDK unavailable' });
+      if (bootLocalRolloverCount > 0) {
+        saveState(false);
+        const f = formatShortDate(getRealTodayISO());
+        showToast(`Moved ${bootLocalRolloverCount} unfinished task${bootLocalRolloverCount > 1 ? 's' : ''} → Today (${f.dow} ${f.mon} ${f.day})`);
+        bootLocalRolloverCount = 0;
+      }
       setCloudUI('local');
       return false;
     }
@@ -1815,6 +1958,12 @@ Rules:
       } else if (firstErr && firstErr.status === 404) {
         reason = '找不到 Firebase Realtime Database (HTTP 404) — 請在診斷視窗輸入正確網址。';
       }
+      if (bootLocalRolloverCount > 0) {
+        saveState(false);
+        const f = formatShortDate(getRealTodayISO());
+        showToast(`Moved ${bootLocalRolloverCount} unfinished task${bootLocalRolloverCount > 1 ? 's' : ''} → Today (${f.dow} ${f.mon} ${f.day})`);
+        bootLocalRolloverCount = 0;
+      }
       setCloudUI('local', reason);
       return false;
     }
@@ -1840,6 +1989,7 @@ Rules:
             if (!cloud.initialLoaded && cloud.pendingDirty && localTs > remoteTs) {
               // Local unsynced offline edits are newer than cloud
               cloud.initialLoaded = true;
+              bootLocalRolloverCount = 0;
               await pushStateToCloud(true);
               return;
             }
@@ -1850,7 +2000,9 @@ Rules:
               cloud.pendingDirty = false;
               try { localStorage.removeItem(LS_PENDING_DIRTY_KEY); } catch {}
               cloud.initialLoaded = true;
-              setCloudUI('online');
+              bootLocalRolloverCount = 0;
+              const moved = rolloverUnfinishedTasks({ save: true, silent: false });
+              if (!moved) setCloudUI('online');
               // Avoid disrupting an active text input while the user is typing
               if (!document.activeElement?.matches('input, textarea, select')) {
                 render();
@@ -1864,9 +2016,15 @@ Rules:
             setCloudUI('online');
           }
         } else {
-          // Empty cloud node on first boot: seed Firebase with current schedule & tasks
+          // Empty cloud node on first boot: seed Firebase with current schedule & tasks (including boot rollover)
           cloud.initialLoaded = true;
+          const hadBootRollover = bootLocalRolloverCount;
+          bootLocalRolloverCount = 0;
           await pushStateToCloud(true);
+          if (hadBootRollover > 0) {
+            const f = formatShortDate(getRealTodayISO());
+            showToast(`Moved ${hadBootRollover} unfinished task${hadBootRollover > 1 ? 's' : ''} → Today (${f.dow} ${f.mon} ${f.day})`);
+          }
         }
       }, (err) => {
         console.error('Firebase listener error:', err);
@@ -1943,7 +2101,7 @@ Rules:
     const cfg = activeYear();
     const real = getRealTodayISO();
     if (real >= cfg.startDate && real <= cfg.endDate) return real;
-    if (cfg.id === '2026-2027') return '2026-12-15';
+    if (cfg.id === '2026-2027') return '2026-12-16';
     return cfg.startDate;
   }
 
@@ -1974,13 +2132,16 @@ Rules:
     }
   });
 
-  // Flush any pending debounced cloud save on tab hide / close
+  // Flush any pending debounced cloud save on tab hide; check midnight day-rollover on return
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden' && cloud.pendingDirty && fbRootRef) {
       clearTimeout(cloudSaveTimer);
       pushStateToCloud(false);
+    } else if (document.visibilityState === 'visible') {
+      checkDayRollover(false);
     }
   });
+  setInterval(() => checkDayRollover(false), 60000);
 
   function showToast(msg) {
     const el = document.getElementById('toast');
@@ -2071,7 +2232,7 @@ Rules:
     const cfg = activeYear();
     rebuildActiveYearCalendar();
     const defDate = getTodayISOForActiveYear();
-    state.ui.anchorDate = (state.ui.boardSpan === 3 && defDate > cfg.startDate) ? addDays(defDate, -1) : defDate;
+    state.ui.anchorDate = defDate;
     state.ui.calMonth = defDate.slice(0, 7);
     state.ui.sheetMonth = defDate.slice(0, 7);
     saveState();
@@ -2082,6 +2243,8 @@ Rules:
   /* =========================================================================
      7. RENDERING: HEADER, SIDEBAR, BOARD, SWC SHEET, CALENDAR
      ========================================================================= */
+  let resetBoardScrollOnNextRender = false;
+
   function renderHeader() {
     const cfg = activeYear();
     document.getElementById('brandTeacherSub').textContent = cfg.teacherName || '余利勤';
@@ -2098,6 +2261,14 @@ Rules:
     const jInp = document.getElementById('jumpDateInput');
     jInp.min = cfg.startDate; jInp.max = cfg.endDate; jInp.value = state.ui.anchorDate;
 
+    const isDayStep = state.ui.view === 'board' && state.ui.boardSpan !== 5;
+    const prevBtn = document.getElementById('btnPrev');
+    const nextBtn = document.getElementById('btnNext');
+    if (prevBtn && nextBtn) {
+      prevBtn.title = isDayStep ? 'Previous day (←)' : (state.ui.view === 'calendar' ? 'Previous month' : 'Previous week');
+      nextBtn.title = isDayStep ? 'Next day (→)' : (state.ui.view === 'calendar' ? 'Next month' : 'Next week');
+    }
+
     const wc = getWeekCycleLabel(state.ui.anchorDate);
     const badge = document.getElementById('headerWeekCycle');
     badge.textContent = wc.shortText || wc.text; badge.title = wc.text; badge.className = `week-cycle-pill ${wc.cls}`;
@@ -2113,6 +2284,11 @@ Rules:
     const isEditing = editingTaskRef && editingTaskRef.loc === loc && editingTaskRef.id === task.id;
     const hasTime = task.dur && task.dur !== '0:00';
     const isTba = loc === 'tba';
+    let rolledHtml = '';
+    if (!isTba && !task.done && task.rolledFrom && /^\d{4}-\d{2}-\d{2}$/.test(task.rolledFrom) && task.rolledFrom < loc) {
+      const rf = formatShortDate(task.rolledFrom);
+      rolledHtml = `<span class="task-tag tag-Rolled" title="Auto-moved from ${rf.dow} ${rf.mon} ${rf.day} (unfinished)">↳ ${rf.mon} ${rf.day}</span>`;
+    }
     return `<div class="task-card ${task.done ? 'done' : ''}" draggable="${!isEditing}" data-task-id="${escHtml(task.id)}" data-loc="${escHtml(loc)}">
       <button class="chk-btn" data-act="toggle-task" data-loc="${escHtml(loc)}" data-id="${escHtml(task.id)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>
       <div class="task-body">
@@ -2123,7 +2299,7 @@ Rules:
           <button class="time-pill ${hasTime ? 'has-time' : ''}" data-act="edit-dur" data-loc="${escHtml(loc)}" data-id="${escHtml(task.id)}" title="Set time estimate">${escHtml(task.dur || '0:00')}</button>
         </div>
         <div class="task-meta-row">
-          <div>${task.tag ? `<span class="task-tag tag-${escHtml(task.tag)}">${escHtml(task.tag)}</span>` : ''}</div>
+          <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">${task.tag ? `<span class="task-tag tag-${escHtml(task.tag)}">${escHtml(task.tag)}</span>` : ''}${rolledHtml}</div>
           <div class="task-actions">
             ${isTba
               ? `<button class="mini-act-btn" data-act="open-assign" data-id="${escHtml(task.id)}">→ Date</button>`
@@ -2153,35 +2329,55 @@ Rules:
   function getVisibleBoardDates() {
     const s = state.ui.boardSpan;
     if (s === 1) return [state.ui.anchorDate];
-    if (s === 3) return [state.ui.anchorDate, addDays(state.ui.anchorDate, 1), addDays(state.ui.anchorDate, 2)];
+    if (s === 3) return [0, 1, 2].map(i => addDays(state.ui.anchorDate, i));
+    if (s === 7) return [0, 1, 2, 3, 4, 5, 6].map(i => addDays(state.ui.anchorDate, i));
+    // Mon–Fri school week (s === 5)
     const mon = getMonday(state.ui.anchorDate);
-    return Array.from({ length: s }, (_, i) => addDays(mon, i));
+    return [0, 1, 2, 3, 4].map(i => addDays(mon, i));
   }
 
   function renderBoardView() {
     const cfg = activeYear();
     const dates = getVisibleBoardDates(), span = state.ui.boardSpan;
     const months = getAcademicMonths(cfg);
+    const prevScrollLeft = resetBoardScrollOnNextRender ? 0 : (document.getElementById('boardScroll')?.scrollLeft || 0);
+    resetBoardScrollOnNextRender = false;
+    const rolloverOn = state.settings?.autoRollover !== false;
+
     document.getElementById('workspace').innerHTML = `
       <div class="subbar">
         <div class="subbar-left">
           <div class="segmented" id="boardSpanSwitch">
-            <button data-span="3" class="${span === 3 ? 'active' : ''}">3 Days</button>
-            <button data-span="5" class="${span === 5 ? 'active' : ''}">Mon–Fri</button>
-            <button data-span="7" class="${span === 7 ? 'active' : ''}">Full Week</button>
+            <button data-span="7" class="${span === 7 ? 'active' : ''}" title="Rolling 7 upcoming days starting from selected day">7 Days</button>
+            <button data-span="3" class="${span === 3 ? 'active' : ''}" title="Rolling 3 days starting from selected day">3 Days</button>
+            <button data-span="5" class="${span === 5 ? 'active' : ''}" title="Monday to Friday school week">Mon–Fri</button>
             ${span === 1 ? '<button data-span="1" class="active">Focus Day</button>' : ''}
           </div>
           ${span === 1 ? '<button class="btn btn-sm" id="btnExitFocus">← Exit Focus</button>' : ''}
+          <div style="display:inline-flex;align-items:center;gap:3px;">
+            <button class="btn btn-sm" data-nav-days="-7" title="Jump back 7 days">« -7d</button>
+            <button class="btn btn-sm" data-nav-days="7" title="Jump forward 7 days">+7d »</button>
+          </div>
           <select id="quickMonthJump" class="btn btn-sm" style="padding-right:6px;">
             <option value="">Jump to Month…</option>
             ${months.slice(0, 11).map(m => `<option value="${m.firstDate}">${m.full}</option>`).join('')}
           </select>
         </div>
         <div class="subbar-right">
-          <span style="font-size:12px;color:var(--text-muted);">Active Year: <strong>${escHtml(cfg.label)}</strong> · Click any lesson for <strong>Topics / HW</strong></span>
+          <button class="rollover-pill ${rolloverOn ? 'is-on' : ''}" id="btnToggleRolloverQuick" title="Click to toggle automatic next-day rollover of unfinished To-Do tasks">
+            <span>↻ Auto-rollover: ${rolloverOn ? 'ON' : 'OFF'}</span>
+          </button>
+          <span style="font-size:12px;color:var(--text-muted);">Drag empty space or click <strong>‹ ›</strong> arrows to shift day-by-day</span>
         </div>
       </div>
-      <div class="board-scroll"><div class="board-grid cols-${span}">${dates.map(ds => renderDayColumn(ds)).join('')}</div></div>`;
+      <div class="board-stage">
+        <button class="board-edge-arrow left" id="boardArrowLeft" data-edge-dir="-1" title="Previous day (click or drag a task here)" aria-label="Previous day">‹</button>
+        <div class="board-scroll" id="boardScroll"><div class="board-grid cols-${span}">${dates.map(ds => renderDayColumn(ds)).join('')}</div></div>
+        <button class="board-edge-arrow right" id="boardArrowRight" data-edge-dir="1" title="Next day (click or drag a task here)" aria-label="Next day">›</button>
+      </div>`;
+
+    const bs = document.getElementById('boardScroll');
+    if (bs && prevScrollLeft > 0) bs.scrollLeft = prevScrollLeft;
   }
 
   function renderDayColumn(ds) {
@@ -2926,28 +3122,30 @@ Rules:
     const src = getTaskArray(fromLoc), i = src.findIndex(t => t.id === taskId);
     if (i < 0) return;
     const [it] = src.splice(i, 1);
+    delete it.rolledFrom;
     getTaskArray(toLoc).push(it);
     saveState(); render();
     showToast(toLoc === 'tba' ? 'Moved to To Be Arranged' : `Scheduled to ${formatShortDate(toLoc).dow} ${formatShortDate(toLoc).mon} ${formatShortDate(toLoc).day}`);
   }
 
-  function navigateStep(dir) {
+  function navigateStep(dir, customStep = null) {
     const cfg = activeYear();
     const minYm = cfg.startDate.slice(0, 7), maxYm = cfg.endDate.slice(0, 7);
-    if (state.ui.view === 'calendar') {
+    if (state.ui.view === 'calendar' && !customStep) {
       const [y, m] = state.ui.calMonth.split('-').map(Number), dt = new Date(y, m - 1 + dir, 1);
       const ny = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
       if (ny >= minYm && ny <= maxYm) { state.ui.calMonth = ny; state.ui.anchorDate = `${ny}-01`; }
-    } else if (state.ui.view === 'sheet' && state.ui.sheetScope === 'month') {
+    } else if (state.ui.view === 'sheet' && state.ui.sheetScope === 'month' && !customStep) {
       const [y, m] = state.ui.sheetMonth.split('-').map(Number), dt = new Date(y, m - 1 + dir, 1);
       const ny = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
       if (ny >= minYm && ny <= maxYm) { state.ui.sheetMonth = ny; state.ui.anchorDate = `${ny}-01`; }
     } else {
-      const step = state.ui.view === 'board' ? (state.ui.boardSpan === 1 ? 1 : state.ui.boardSpan === 3 ? 3 : 7) : 7;
+      const step = customStep || (state.ui.view === 'board' ? (state.ui.boardSpan === 5 ? 7 : 1) : 7);
       let nx = addDays(state.ui.anchorDate, dir * step);
       if (nx < cfg.startDate) nx = cfg.startDate;
       if (nx > cfg.endDate) nx = cfg.endDate;
       state.ui.anchorDate = nx; state.ui.calMonth = nx.slice(0, 7); state.ui.sheetMonth = nx.slice(0, 7);
+      resetBoardScrollOnNextRender = true;
     }
     saveState(); render();
   }
@@ -2990,9 +3188,10 @@ Rules:
 
   document.getElementById('btnToggleSidebar').addEventListener('click', () => { state.ui.sidebarOpen = !state.ui.sidebarOpen; saveState(); renderHeader(); });
   document.getElementById('btnToday').addEventListener('click', () => {
-    const t = getTodayISOForActiveYear(), cfg = activeYear();
-    state.ui.anchorDate = (state.ui.view === 'board' && state.ui.boardSpan === 3 && t > cfg.startDate) ? addDays(t, -1) : t;
+    const t = getTodayISOForActiveYear();
+    state.ui.anchorDate = t;
     state.ui.calMonth = t.slice(0, 7); state.ui.sheetMonth = t.slice(0, 7);
+    resetBoardScrollOnNextRender = true;
     saveState(); render();
   });
   document.getElementById('btnPrev').addEventListener('click', () => navigateStep(-1));
@@ -3263,8 +3462,28 @@ Rules:
     if (!e.target.closest('#assignPopover') && !e.target.closest('[data-act="open-assign"]')) closeAssignPopover();
 
     const sb = e.target.closest('#boardSpanSwitch button[data-span]');
-    if (sb) { state.ui.boardSpan = +sb.dataset.span; saveState(); render(); return; }
-    if (e.target.closest('#btnExitFocus')) { state.ui.boardSpan = state.ui.focusReturnSpan || 3; saveState(); render(); return; }
+    if (sb) { state.ui.boardSpan = +sb.dataset.span; resetBoardScrollOnNextRender = true; saveState(); render(); return; }
+    if (e.target.closest('#btnExitFocus')) { state.ui.boardSpan = state.ui.focusReturnSpan || 7; resetBoardScrollOnNextRender = true; saveState(); render(); return; }
+    const nd = e.target.closest('[data-nav-days]');
+    if (nd) { const delta = +nd.dataset.navDays; navigateStep(delta > 0 ? 1 : -1, Math.abs(delta)); return; }
+    const ea = e.target.closest('[data-edge-dir]');
+    if (ea) {
+      if (suppressNextArrowClick) { suppressNextArrowClick = false; return; }
+      navigateStep(+ea.dataset.edgeDir, 1);
+      return;
+    }
+    if (e.target.closest('#btnToggleRolloverQuick')) {
+      state.settings.autoRollover = !(state.settings?.autoRollover !== false);
+      if (state.settings.autoRollover) {
+        const moved = rolloverUnfinishedTasks({ save: false, silent: false });
+        saveState(); render();
+        if (!moved) showToast('Auto-rollover ON — unfinished tasks will move to next day');
+      } else {
+        saveState(); render();
+        showToast('Auto-rollover OFF');
+      }
+      return;
+    }
     const sc = e.target.closest('#sheetScopeSwitch button[data-scope]');
     if (sc) { state.ui.sheetScope = sc.dataset.scope; saveState(); render(); return; }
     if (e.target.closest('#sheetPrintBtn')) { openPrintModal(); return; }
@@ -3285,8 +3504,9 @@ Rules:
     else if (a === 'move-tba') { moveTask(ae.dataset.loc, ae.dataset.id, 'tba'); }
     else if (a === 'move-nextday') { moveTask(ae.dataset.loc, ae.dataset.id, addDays(ae.dataset.loc, 1)); }
     else if (a === 'focus-day') {
-      if (state.ui.boardSpan === 1) state.ui.boardSpan = state.ui.focusReturnSpan || 3;
+      if (state.ui.boardSpan === 1) state.ui.boardSpan = state.ui.focusReturnSpan || 7;
       else { state.ui.focusReturnSpan = state.ui.boardSpan; state.ui.boardSpan = 1; state.ui.anchorDate = ae.dataset.date; }
+      resetBoardScrollOnNextRender = true;
       saveState(); render();
     } else if (a === 'toggle-lessons') { state.ui.collapsedLessons[ae.dataset.date] = !state.ui.collapsedLessons[ae.dataset.date]; saveState(); render(); }
     else if (a === 'expand-lesson') { expandedLessonId = expandedLessonId === ae.dataset.lessonId ? null : ae.dataset.lessonId; render(); }
@@ -3295,16 +3515,28 @@ Rules:
     else if (a === 'open-add-lesson') { addingLessonDate = addingLessonDate === ae.dataset.date ? null : ae.dataset.date; render(); }
     else if (a === 'cancel-add-lesson') { addingLessonDate = null; render(); }
     else if (a === 'del-extra-lesson') { state.extraLessons[ae.dataset.date] = (state.extraLessons[ae.dataset.date] || []).filter(x => x.id !== ae.dataset.lessonId); expandedLessonId = null; saveState(); render(); }
-    else if (a === 'jump-board') { state.ui.view = 'board'; state.ui.anchorDate = state.ui.boardSpan === 3 ? ae.dataset.date : getMonday(ae.dataset.date); saveState(); render(); }
+    else if (a === 'jump-board') { state.ui.view = 'board'; state.ui.anchorDate = ae.dataset.date; resetBoardScrollOnNextRender = true; saveState(); render(); }
   });
 
   function commitTaskEdit(el) { if (!editingTaskRef) return; const t = getTaskArray(el.dataset.loc).find(x => x.id === el.dataset.id); if (t && el.value.trim()) { t.text = el.value.trim(); saveState(); } editingTaskRef = null; render(); }
   document.addEventListener('keydown', e => {
-    if (e.target.matches('[data-edit-input="1"]')) {
+    const isEl = e.target instanceof Element;
+    if (isEl && e.target.matches('[data-edit-input="1"]')) {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); commitTaskEdit(e.target); }
       else if (e.key === 'Escape') { editingTaskRef = null; render(); }
+      return;
     }
-    if (e.target.matches('.day-todo-input') && e.key === 'Enter' && e.target.value.trim()) addTask(e.target.dataset.date, e.target.value, '');
+    if (isEl && e.target.matches('.day-todo-input') && e.key === 'Enter' && e.target.value.trim()) {
+      addTask(e.target.dataset.date, e.target.value, '');
+      return;
+    }
+    // Keyboard Left / Right arrow day-by-day navigation on Board view
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && state.ui.view === 'board'
+      && !(isEl && e.target.matches('input, textarea, select'))
+      && !document.querySelector('.modal-backdrop.open')) {
+      e.preventDefault();
+      navigateStep(e.key === 'ArrowRight' ? 1 : -1, 1);
+    }
   });
   document.addEventListener('focusout', e => { if (e.target.matches('[data-edit-input="1"]')) commitTaskEdit(e.target); });
   document.addEventListener('input', e => {
@@ -3316,7 +3548,7 @@ Rules:
     }
   });
   document.addEventListener('change', e => {
-    if (e.target.id === 'quickMonthJump' && e.target.value) { state.ui.anchorDate = e.target.value; state.ui.calMonth = e.target.value.slice(0, 7); state.ui.sheetMonth = e.target.value.slice(0, 7); saveState(); render(); }
+    if (e.target.id === 'quickMonthJump' && e.target.value) { state.ui.anchorDate = e.target.value; state.ui.calMonth = e.target.value.slice(0, 7); state.ui.sheetMonth = e.target.value.slice(0, 7); resetBoardScrollOnNextRender = true; saveState(); render(); }
     else if (e.target.id === 'sheetMonthSelect') { state.ui.sheetMonth = e.target.value; saveState(); renderSheetView(); }
     else if (e.target.id === 'chkSheetTodo') { state.ui.sheetShowTodo = e.target.checked; saveState(); renderSheetView(); }
     else if (e.target.id === 'chkSheetWknd') { state.ui.sheetShowEmptyWeekends = e.target.checked; saveState(); renderSheetView(); }
@@ -3343,12 +3575,124 @@ Rules:
   document.getElementById('popCancel').addEventListener('click', closeAssignPopover);
   document.getElementById('popConfirm').addEventListener('click', () => { const v = document.getElementById('popDateInput').value; if (assignTargetTaskId && v) moveTask('tba', assignTargetTaskId, v); closeAssignPopover(); });
 
-  // Drag & Drop
+  // Board Grab-to-Drag Horizontal Panning + Edge-Arrow Drag Scrubbing
+  let panState = null;
+  let arrowDragState = null;
+  let suppressNextArrowClick = false;
+  let edgeTaskDragTimer = null;
+  let edgeTaskDragDir = 0;
+
+  function stopEdgeTaskDrag() {
+    if (edgeTaskDragTimer) { clearInterval(edgeTaskDragTimer); edgeTaskDragTimer = null; }
+    edgeTaskDragDir = 0;
+    document.querySelectorAll('.board-edge-arrow.drag-hover').forEach(x => x.classList.remove('drag-hover'));
+  }
+
+  document.addEventListener('mousedown', e => {
+    if (e.button !== 0) return;
+    const arrowBtn = e.target.closest('.board-edge-arrow');
+    if (arrowBtn) {
+      arrowDragState = { startX: e.clientX, lastStepX: e.clientX, moved: false };
+      return;
+    }
+    const bs = e.target.closest('#boardScroll');
+    if (!bs) return;
+    if (e.target.closest('button, input, textarea, select, a, label, .task-card, .lesson-main, .lesson-editor, .act-chip, form')) return;
+    panState = {
+      el: bs,
+      startX: e.clientX,
+      startScrollLeft: bs.scrollLeft,
+      wasAtLeftEdge: bs.scrollLeft <= 2,
+      wasAtRightEdge: bs.scrollLeft + bs.clientWidth >= bs.scrollWidth - 2,
+      lastDeltaX: 0,
+      moved: false,
+    };
+  });
+
+  document.addEventListener('mousemove', e => {
+    if (arrowDragState) {
+      const dx = e.clientX - arrowDragState.startX;
+      if (Math.abs(dx) > 10) arrowDragState.moved = true;
+      const stepDelta = e.clientX - arrowDragState.lastStepX;
+      if (Math.abs(stepDelta) >= 75) {
+        const dir = stepDelta < 0 ? 1 : -1; // drag left pulls future days in; drag right pulls earlier days in
+        arrowDragState.lastStepX = e.clientX;
+        navigateStep(dir, 1);
+      }
+      return;
+    }
+    if (!panState) return;
+    const dx = e.clientX - panState.startX;
+    panState.lastDeltaX = dx;
+    if (!panState.moved && Math.abs(dx) > 5) {
+      panState.moved = true;
+      panState.el.classList.add('is-panning');
+    }
+    if (panState.moved) {
+      panState.el.scrollLeft = panState.startScrollLeft - dx;
+    }
+  });
+
+  document.addEventListener('mouseup', () => {
+    if (arrowDragState) {
+      if (arrowDragState.moved) suppressNextArrowClick = true;
+      arrowDragState = null;
+    }
+    if (panState) {
+      const ps = panState;
+      panState = null;
+      ps.el.classList.remove('is-panning');
+      if (ps.moved) {
+        // Overscroll past left/right edge shifts anchorDate smoothly day-by-day
+        if (ps.wasAtLeftEdge && ps.lastDeltaX > 65) navigateStep(-1, 1);
+        else if (ps.wasAtRightEdge && ps.lastDeltaX < -65) navigateStep(1, 1);
+      }
+    }
+  });
+
+  // Drag & Drop (Task Cards + Dragging Task Card onto Edge Arrows to shift days)
   document.addEventListener('dragstart', e => { const c = e.target.closest('.task-card'); if (!c) return; dragPayload = { id: c.dataset.taskId, fromLoc: c.dataset.loc }; c.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', JSON.stringify(dragPayload)); });
-  document.addEventListener('dragend', () => { document.querySelectorAll('.dragging').forEach(x => x.classList.remove('dragging')); document.querySelectorAll('.drag-over').forEach(x => x.classList.remove('drag-over')); dragPayload = null; });
-  document.addEventListener('dragover', e => { const z = e.target.closest('[data-drop-date], #tbaList'); if (!z || !dragPayload) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; z.classList.add('drag-over'); });
-  document.addEventListener('dragleave', e => { const z = e.target.closest('[data-drop-date], #tbaList'); if (z && !z.contains(e.relatedTarget)) z.classList.remove('drag-over'); });
-  document.addEventListener('drop', e => { const z = e.target.closest('[data-drop-date], #tbaList'); if (!z || !dragPayload) return; e.preventDefault(); z.classList.remove('drag-over'); moveTask(dragPayload.fromLoc, dragPayload.id, z.id === 'tbaList' ? 'tba' : z.dataset.dropDate); dragPayload = null; });
+  document.addEventListener('dragend', () => { stopEdgeTaskDrag(); document.querySelectorAll('.dragging').forEach(x => x.classList.remove('dragging')); document.querySelectorAll('.drag-over').forEach(x => x.classList.remove('drag-over')); dragPayload = null; });
+  document.addEventListener('dragover', e => {
+    if (!dragPayload) return;
+    const edgeBtn = e.target.closest('.board-edge-arrow');
+    if (edgeBtn) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const dir = +edgeBtn.dataset.edgeDir;
+      edgeBtn.classList.add('drag-hover');
+      if (edgeTaskDragDir !== dir) {
+        stopEdgeTaskDrag();
+        edgeTaskDragDir = dir;
+        edgeBtn.classList.add('drag-hover');
+        edgeTaskDragTimer = setInterval(() => {
+          if (!dragPayload) { stopEdgeTaskDrag(); return; }
+          navigateStep(dir, 1);
+          const refreshedBtn = document.querySelector(`.board-edge-arrow[data-edge-dir="${dir}"]`);
+          if (refreshedBtn) refreshedBtn.classList.add('drag-hover');
+        }, 600);
+      }
+      return;
+    }
+    if (edgeTaskDragDir !== 0) stopEdgeTaskDrag();
+    const z = e.target.closest('[data-drop-date], #tbaList');
+    if (!z) return;
+    e.preventDefault(); e.dataTransfer.dropEffect = 'move'; z.classList.add('drag-over');
+  });
+  document.addEventListener('dragleave', e => {
+    const edgeBtn = e.target.closest('.board-edge-arrow');
+    if (edgeBtn && !edgeBtn.contains(e.relatedTarget)) stopEdgeTaskDrag();
+    const z = e.target.closest('[data-drop-date], #tbaList');
+    if (z && !z.contains(e.relatedTarget)) z.classList.remove('drag-over');
+  });
+  document.addEventListener('drop', e => {
+    stopEdgeTaskDrag();
+    const z = e.target.closest('[data-drop-date], #tbaList');
+    if (!z || !dragPayload) return;
+    e.preventDefault(); z.classList.remove('drag-over');
+    moveTask(dragPayload.fromLoc, dragPayload.id, z.id === 'tbaList' ? 'tba' : z.dataset.dropDate);
+    dragPayload = null;
+  });
 
   // Modals: Timetable, Print, Settings
   document.getElementById('btnTimetable').addEventListener('click', () => { renderTimetableModal('normal'); document.querySelectorAll('#ttBellSwitch button').forEach(b => b.classList.toggle('active', b.dataset.bell === 'normal')); document.getElementById('timetableModal').classList.add('open'); });
@@ -3364,12 +3708,24 @@ Rules:
     const cfg = activeYear();
     document.getElementById('setF6Mode').value = state.settings.f6Mode;
     document.getElementById('setAutoDuties').checked = state.settings.autoDuties;
+    document.getElementById('setAutoRollover').checked = state.settings.autoRollover !== false;
     document.getElementById('settingsYearSummary').textContent = `Active: ${cfg.label} (${Object.keys(state.yearConfigs).length} academic year${Object.keys(state.yearConfigs).length > 1 ? 's' : ''} saved)`;
     document.getElementById('deleteYearRow').style.display = cfg.id !== '2026-2027' ? '' : 'none';
     document.getElementById('settingsModal').classList.add('open');
   });
   document.getElementById('setF6Mode').addEventListener('change', e => { state.settings.f6Mode = e.target.value; saveState(); render(); showToast('Updated F6 post-farewell display'); });
   document.getElementById('setAutoDuties').addEventListener('change', e => { state.settings.autoDuties = e.target.checked; saveState(); render(); showToast('Updated recurring duties setting'); });
+  document.getElementById('setAutoRollover').addEventListener('change', e => {
+    state.settings.autoRollover = e.target.checked;
+    const moved = state.settings.autoRollover ? rolloverUnfinishedTasks({ save: false, silent: false }) : 0;
+    saveState(); render();
+    if (!moved) showToast(state.settings.autoRollover ? 'Auto-rollover enabled' : 'Auto-rollover paused');
+  });
+  document.getElementById('btnRolloverNow').addEventListener('click', () => {
+    const moved = rolloverUnfinishedTasks({ save: true, silent: false, force: true });
+    render();
+    if (!moved) showToast('No unfinished past tasks to roll over');
+  });
 
   document.getElementById('btnExportYearJson').addEventListener('click', () => {
     const cfg = activeYear();
@@ -3418,7 +3774,9 @@ Rules:
         const im = JSON.parse(r.result), d = defaultState();
         const mergedYears = { '2026-2027': create20262027Config(), ...(im.yearConfigs || {}) };
         state = { ...d, ...im, yearConfigs: mergedYears, activeYearId: mergedYears[im.activeYearId] ? im.activeYearId : '2026-2027', settings: { ...d.settings, ...(im.settings || {}) }, ui: { ...d.ui, ...(im.ui || {}) } };
-        rebuildActiveYearCalendar(); saveState(); render();
+        rebuildActiveYearCalendar();
+        rolloverUnfinishedTasks({ save: false, silent: true });
+        saveState(); render();
         document.getElementById('settingsModal').classList.remove('open');
         showToast('Full backup restored');
       } catch { alert('Invalid JSON backup file.'); }
@@ -3445,6 +3803,7 @@ Rules:
       localStorage.removeItem(STORAGE_KEY);
       state = defaultState();
       rebuildActiveYearCalendar();
+      rolloverUnfinishedTasks({ save: false, silent: true });
       saveState(true);
       render();
       document.getElementById('settingsModal').classList.remove('open');
@@ -3487,7 +3846,8 @@ Rules:
           applyCloudPayloadJson(val.payloadJson);
           cloud.lastSyncedPayloadJson = val.payloadJson;
           cloud.lastSyncAt = new Date();
-          setCloudUI('online');
+          const moved = rolloverUnfinishedTasks({ save: true, silent: false });
+          if (!moved) setCloudUI('online');
           render();
           showToast('Pulled latest from Firebase cloud ✓');
         } else {
@@ -3521,6 +3881,8 @@ Rules:
     }
   });
 
+  // Boot: apply local rollover immediately for display, then sync/reconcile with Firebase cloud
+  bootLocalRolloverCount = rolloverUnfinishedTasks({ save: false, silent: true });
   render();
   initCloudSync();
 })();
